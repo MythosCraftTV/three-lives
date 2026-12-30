@@ -98,5 +98,65 @@ public class ThreeLivesMod implements ModInitializer {
             }
             pendingBans.clear();
         }
+                // Die Actionbar blendet nach wenigen Sekunden aus, daher jede Sekunde neu senden
+        if (server.getTickCount() % 20 == 0) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                showHearts(player);
+            }
+        }
+    }
+
+    private void showHearts(ServerPlayer player) {
+        int remaining = lives.getOrDefault(player.getUUID(), MAX_LIVES);
+        MutableComponent text = Component.empty();
+
+        for (int i = 0; i < MAX_LIVES; i++) {
+            if (i > 0) {
+                text.append(" ");
+            }
+            boolean full = i < remaining;
+            text.append(Component.literal(full ? FULL_HEART : EMPTY_HEART)
+                    .withStyle(full ? ChatFormatting.RED : ChatFormatting.DARK_GRAY));
+        }
+
+        player.connection.send(new ClientboundSetActionBarTextPacket(text));
+    }
+
+    private void ban(MinecraftServer server, ServerPlayer player) {
+        NameAndId id = new NameAndId(player.getGameProfile());
+        // null bei "created" = jetzt, null bei "expires" = dauerhaft
+        server.getPlayerList().getBans().add(new UserBanListEntry(id, null, MOD_ID, null, BAN_REASON));
+        player.connection.disconnect(Component.literal(BAN_REASON));
+        LOGGER.info("{} wurde gebannt: {}", id.name(), BAN_REASON);
+    }
+
+    private void load() {
+        if (!Files.exists(file)) {
+            return;
+        }
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            Map<UUID, Integer> data = GSON.fromJson(reader, new TypeToken<Map<UUID, Integer>>() {}.getType());
+            if (data != null) {
+                lives.putAll(data);
+            }
+        } catch (IOException | RuntimeException e) {
+            // Lieber abbrechen, als alle Leben stillschweigend zurückzusetzen
+            throw new IllegalStateException("Konnte " + file + " nicht lesen", e);
+        }
+    }
+
+    private void save() {
+        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+        try {
+            Files.createDirectories(file.getParent());
+            try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
+                GSON.toJson(lives, writer);
+            }
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            LOGGER.error("Konnte {} nicht speichern", file, e);
+        }
+    }
+}
 
         // Die Actionbar blendet nach wenigen Sekunden aus, daher jede Sekunde neu sen
