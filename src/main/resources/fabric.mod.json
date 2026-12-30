@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "three_lives",
+  "version": "${version}",
+  "name": "Three Lives",
+  "description": "Jeder Spieler hat 3 Leben. Wer alle verliert, wird gebannt.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["de.threelives.ThreeLivesMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
